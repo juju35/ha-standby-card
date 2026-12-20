@@ -32,7 +32,8 @@ export const sbSwitchOf = (hass, id) => {
 };
 
 // The devices to watch: `devices` (power sensors, or { entity, name, icon, switch, keep }), else every power sensor
-// (in `area` when set) but the home's `total`. Each one gets the switch of its device when none is given.
+// (in `area` when set) but the home's `total`. Only the devices listed in `devices` get a switch (theirs, else the one
+// of their device): a fridge or a router found by itself is never turned off.
 export const sbDevices = (hass, c) => {
   const list = Array.isArray(c.devices) ? c.devices : c.devices ? [c.devices] : null;
   const picked = list
@@ -42,6 +43,7 @@ export const sbDevices = (hass, c) => {
         .filter((id) => !c.area || sbAreaOf(hass, id) === c.area)
         .sort()
         .map((entity) => ({ entity }));
+  if (!list) return picked;
   return picked.map((d) => ({ ...d, switch: d.switch === false ? undefined : d.switch || sbSwitchOf(hass, d.entity) }));
 };
 

@@ -32,10 +32,10 @@ An illustrated Lovelace card for what your home burns while nothing runs: the de
 - **Of the bill**: the standby's share of the home's average power over the last 24 hours, with a `total` power sensor
 - **Left on standby**: the devices ranked by power, the biggest first, each with a bar, its room and its cost a year; 25 W and more in red, the others in amber, those kept on (`keep: true`, the internet box say) in grey; a tap opens the details
 - **Power · 24 h**: a foldable section — a chevron to the right folded, down unfolded, folded by default and again on a click elsewhere — with the home's power hour by hour from the recorder and its **baseload** band, the lowest hour of the day
-- **Buttons**: *Turn off standby devices* turns off the switches of the plugs on standby (never one kept on); *Off at night* toggles a switch, an input boolean or an automation that does it every night, or runs a script; outlined, never filled
+- **Buttons**: *Turn off standby devices* lists, at the top of the card, the plugs on standby it will turn off and waits for *Turn off* — only the plugs of the devices listed in `devices`, never one kept on; *Off at night* toggles a switch, an input boolean or an automation that does it every night, or runs a script; outlined, never filled
 - **Status**: *High standby* (amber) from `high_standby` (100 W by default), *Low standby* (green), *All off*, *Unavailable*
 - **Illustrated header**: the living room seen from the front — the TV cabinet, the TV switched off with its reflection, the soundbar, the console, the internet box, the power strip on the floor, a plant and a smart plug in the wall socket; their standby lights stay on while something is on standby and pulse slowly; by night (the dark theme) the room dims and the lights glow
-- **Auto-discovery**: every power sensor of the home (or of an `area`) but the `total`, hidden and diagnostic ones left out; each device gets the switch of its smart plug (the same device)
+- **Auto-discovery**: every power sensor of the home (or of an `area`) but the `total`, hidden and diagnostic ones left out; shown only: a device found by itself (a fridge, the internet box) is never turned off — list it in `devices` to get its plug's switch
 - **Mini card**: the illustrated header with the standby now and the status pill; its zoom button opens the full card in place
 - Visual editor for both cards, light and dark themes, 22 languages, no external dependency
 
@@ -120,7 +120,7 @@ area: living_room
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `area` | string | | Both: without `devices`, only the power sensors of this area are watched (every power sensor of the home when empty) |
-| `devices` | list | every power sensor | YAML only. Both: the devices, each a power sensor or `{ entity, name, icon, switch, keep }` — `switch` the plug to turn off (found on the same device when not set, `false` for none), `keep: true` for a device that must stay on (never turned off, in grey) |
+| `devices` | list | every power sensor | YAML only. Both: the devices, each a power sensor or `{ entity, name, icon, switch, keep }` — `switch` the plug to turn off (found on the same device when not set, `false` for none; only listed devices are ever turned off), `keep: true` for a device that must stay on (never turned off, in grey) |
 | `total` | string | | Both: the home's power sensor — the *Power · 24 h* section, the baseload and the share of the bill |
 | `price` | number | `0.25` | Both: the price of a kWh, in the home's currency |
 | `price_entity` | string | | Both: a sensor or number whose state is the price of a kWh, used instead of `price` |
@@ -166,11 +166,11 @@ area: living_room
 
 ## How it works
 
-- **Devices**: `devices`, else every `sensor` of class `power` (in `area` when set) but `total`, hidden and diagnostic entities left out; a kW sensor is read in W; each device's switch is the visible `switch` of the same device
+- **Devices**: `devices`, else every `sensor` of class `power` (in `area` when set) but `total`, hidden and diagnostic entities left out; a kW sensor is read in W; a listed device's switch is the visible `switch` of the same device; found devices get none
 - **Standby**: a device reading more than 0.5 W and up to `standby_max`; the standby now is their sum, a year is that power over 8 760 hours at the price of a kWh
 - **Home's power**: the hourly means of `total` over the last 24 hours (`recorder/statistics_during_period`), fetched once an hour; the baseload is the lowest hour, the share of the bill the standby over the day's average
 - **Times**: the hours of the 24-hour curve are read in Home Assistant's time zone (the server's, or the browser's when the profile asks for it)
-- **Actions**: *Turn off standby devices* calls `homeassistant.turn_off` on the plugs on standby, *Off at night* `homeassistant.toggle` (or `script.turn_on` for a script); a device's row opens its details
+- **Actions**: *Turn off standby devices*, once confirmed, calls `homeassistant.turn_off` on the plugs on standby, *Off at night* `homeassistant.toggle` (or `script.turn_on` for a script); a device's row opens its details
 
 ## Development
 

@@ -74,6 +74,7 @@ class StandbyCard extends RcCard {
     // A click anywhere else folds the 24-hour section back.
     this._onFold = (ev) => {
       if (this._open && rcOutside(this, ev)) this._setOpen(false);
+      if (this._asking && rcOutside(this, ev)) this._ask(false);
     };
   }
 
@@ -102,10 +103,25 @@ class StandbyCard extends RcCard {
     this._foldWatch?.off();
     // Left (another dashboard view, a conditional card hidden): folded again.
     this._open = false;
+    this._asking = false;
     this._sig = null;
     this._resize?.disconnect();
     this._fitWidth = undefined;
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
+  }
+
+  // The confirmation before turning the standby devices off, at the top of the card.
+  _ask(on) {
+    this._asking = on;
+    this._sig = null;
+    this._render();
+  }
+
+  _confirm(m) {
+    if (!this._asking || !m.off?.length) return "";
+    const names = m.off.map((d) => `<li>${rcEsc(d.name)}</li>`).join("");
+    return `<div class="pop" role="dialog" aria-label="${rcEsc(this._t("confirm_title"))}"><div class="pt2">${rcEsc(this._t("confirm_title"))}</div><ul>${names}</ul>
+      <div class="acts"><button class="act" data-act="confirm"><ha-icon icon="mdi:power-plug-off-outline"></ha-icon><span>${rcEsc(this._t("confirm"))}</span></button><button class="act" data-act="cancel"><span>${rcEsc(this._t("cancel"))}</span></button></div></div>`;
   }
 
   _setOpen(open) {
@@ -217,7 +233,7 @@ class StandbyCard extends RcCard {
       share: mean ? Math.min(1, total / mean) : null,
       rows,
       base: sbBaseload(rows),
-      off: standby.filter((d) => d.switch && d.switchOn && !d.keep).map((d) => d.switch),
+      off: standby.filter((d) => d.switch && d.switchOn && !d.keep).map((d) => ({ id: d.switch, name: d.name })),
       night: night ? { id: c.night, on: night.state === "on" } : null,
     };
   }
@@ -351,7 +367,7 @@ class StandbyCard extends RcCard {
   _draw(m) {
     const c = this._config;
     const status = this._status(m);
-    const parts = [m.state, m.standby, m.inUse, m.price, m.rows, m.night, m.off, this._open, this._night(), this._dark()];
+    const parts = [m.state, m.standby, m.inUse, m.price, m.rows, m.night, m.off, this._open, this._asking, this._night(), this._dark()];
     if (!this._changed(parts)) return;
     const sub = this._sub(m);
     const subHtml = c.show_subtitle !== false && sub ? `<div class="subt">${rcEsc(sub)}</div>` : "";
@@ -364,7 +380,7 @@ class StandbyCard extends RcCard {
           </div>`;
     const dk = this._dark() ? " dk" : "";
     const body = m.none || m.state === "offline" ? `<div class="hint">${rcEsc(this._t(m.none ? "no_devices" : "st_offline"))}</div>` : this._stats(m) + this._rank(m) + this._day(m) + this._actions(m);
-    this._paint(m.state, head + body, "", dk);
+    this._paint(m.state, head + this._confirm(m) + body, "", dk);
     this._fitPill();
   }
 
@@ -374,8 +390,13 @@ class StandbyCard extends RcCard {
     root.querySelector(".fold")?.addEventListener("click", () => this._setOpen(!this._open));
     for (const b of root.querySelectorAll(".act") || []) {
       b.addEventListener("click", () => {
-        if (b.dataset.act === "off") rcCall(this._hass, "homeassistant", "turn_off", { entity_id: m.off });
-        else if (m.night.id.startsWith("script.")) rcCall(this._hass, "script", "turn_on", { entity_id: m.night.id });
+        const act = b.dataset.act;
+        if (act === "off") this._ask(true);
+        else if (act === "cancel") this._ask(false);
+        else if (act === "confirm") {
+          rcCall(this._hass, "homeassistant", "turn_off", { entity_id: m.off.map((d) => d.id) });
+          this._ask(false);
+        } else if (m.night.id.startsWith("script.")) rcCall(this._hass, "script", "turn_on", { entity_id: m.night.id });
         else rcCall(this._hass, "homeassistant", "toggle", { entity_id: m.night.id });
       });
     }
@@ -396,6 +417,11 @@ class StandbyCard extends RcCard {
            font-size: 12px; font-weight: 500; color: var(--primary-text-color); background: transparent;
            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color) 18%, transparent); }
     .act ha-icon { --mdc-icon-size: 16px; }
+    ha-card { position: relative; }
+    .pop { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 3; padding: 12px 12px 4px; border-radius: 12px; background: var(--card-background-color, #fff); box-shadow: 0 6px 24px rgba(0,0,0,.22), inset 0 0 0 1px var(--divider-color, rgba(0,0,0,.12)); }
+    .pop .pt2 { font-weight: 600; margin-bottom: 4px; }
+    .pop ul { margin: 0 0 4px; padding-left: 18px; color: var(--secondary-text-color); font-size: 13px; line-height: 1.5; }
+    .pop .acts { padding: 4px 0 8px; }
     .act:hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
     .act.on { color: color-mix(in srgb, #e8890c 70%, var(--primary-text-color)); background: color-mix(in srgb, #e8890c 8%, transparent); }
     /* Illustrated header (banner): 90 px, edge to edge, the title on the wall at the left, the TV corner at the right,

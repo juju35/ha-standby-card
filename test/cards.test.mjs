@@ -44,14 +44,14 @@ test("power readings: watts, kW converted, unavailable as null", () => {
   assert.equal(sb.sbBaseload([]), null);
 });
 
-test("discovery: the power sensors but the total and diagnostic ones, each with its plug's switch", () => {
+test("discovery: the power sensors but the total and diagnostic ones, none with a switch; listed ones get their plug's", () => {
   const h = makeHass();
   const ids = (c) => json(sb.sbDevices(h, c));
   assert.deepEqual(ids(TOTAL), [
-    { entity: "sensor.box_power", switch: "switch.box_plug" },
-    { entity: "sensor.console_power", switch: "switch.console_plug" },
+    { entity: "sensor.box_power" },
+    { entity: "sensor.console_power" },
     { entity: "sensor.lamp_power" },
-    { entity: "sensor.tv_power", switch: "switch.tv_plug" },
+    { entity: "sensor.tv_power" },
   ]);
   assert.deepEqual(ids({ area: "living_room" }).map((d) => d.entity), ["sensor.console_power", "sensor.tv_power"], "an area");
   // `devices` wins; a switch given, or none with `switch: false`.
@@ -90,7 +90,9 @@ test("full card: high standby, the figures, the devices ranked by power, the lam
   // The turn-off button: the plugs on standby, never one kept on.
   const high = make("standby-card", { ...TOTAL, high_standby: 50, devices: ["sensor.tv_power", "sensor.console_power", { entity: "sensor.box_power", keep: true }] });
   assert.match(html(high), /lvl-high/);
-  assert.deepEqual(json(high._items.off), ["switch.tv_plug", "switch.console_plug"]);
+  assert.deepEqual(json(high._items.off.map((d) => d.id)), ["switch.tv_plug", "switch.console_plug"]);
+  // Found by itself, a device is never turned off: no button.
+  assert.doesNotMatch(html(make("standby-card", TOTAL)), /data-act="off"/);
 });
 
 test("states: nothing on standby, unavailable, no device", () => {
@@ -142,7 +144,7 @@ test("the home's power: fetched once an hour, the share of the bill, the 24-hour
   assert.equal(h2.ws.length, 0);
 });
 
-test("the buttons: turn the plugs off, the night switch toggled or the night script run", () => {
+test("the buttons: the plugs turned off once confirmed, the night switch toggled or the night script run", () => {
   const h = makeHass();
   const card = make("standby-card", { devices: ["sensor.tv_power"], night: "input_boolean.night" }, h);
   assert.match(html(card), /data-act="night" aria-pressed="false"/);
@@ -150,6 +152,13 @@ test("the buttons: turn the plugs off, the night switch toggled or the night scr
   card.shadowRoot.querySelectorAll = (s) => (s === ".act" ? ["off", "night"].map((act) => (buttons[act] = { ...fakeNode(), dataset: { act } })) : []);
   card._bindAfter(card.shadowRoot);
   buttons.off.listeners.click();
+  assert.equal(h.calls.length, 0, "asked first");
+  assert.match(html(card), /class="pop" role="dialog"[\s\S]*<li>TV<\/li>[\s\S]*data-act="confirm"/);
+  card._bindAfter(card.shadowRoot);
+  card.shadowRoot.querySelectorAll = (s) => (s === ".act" ? ["confirm", "cancel"].map((act) => (buttons[act] = { ...fakeNode(), dataset: { act } })) : []);
+  card._bindAfter(card.shadowRoot);
+  buttons.confirm.listeners.click();
+  assert.doesNotMatch(html(card), /class="pop"/, "closed once done");
   buttons.night.listeners.click();
   assert.deepEqual(json(h.calls), [
     ["homeassistant", "turn_off", { entity_id: ["switch.tv_plug"] }],
