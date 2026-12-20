@@ -1,0 +1,7 @@
+{
+  "name": "Standby Card",
+  "render_readme": true,
+  "content_in_root": false,
+  "filename": "ha-standby-card.js",
+  "homeassistant": "2024.8.0"
+}
