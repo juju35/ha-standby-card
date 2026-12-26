@@ -1,6 +1,6 @@
 {
   "name": "ha-standby-card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "An illustrated Lovelace card for Home Assistant: the devices left on standby ranked by power, their cost over a year, the home's baseload and the buttons to turn them off.",
   "repository": {
     "type": "git",
