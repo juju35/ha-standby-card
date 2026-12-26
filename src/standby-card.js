@@ -576,8 +576,7 @@ class StandbyMiniCard extends rcMini(StandbyCard, "standby-mini-card", "") {
     const subHtml = c.show_subtitle !== false && sub ? `<div class="subt">${rcEsc(sub)}</div>` : "";
     // `illustration: false`: the plain mini card, like the full card's plain header.
     if (c.illustration !== false)
-      this.shadowRoot.innerHTML = `<style>${RC_BASE_STYLES}${this.constructor.styles}</style>
-      <ha-card class="lvl-${m.state} bn${this._dark() ? " dk" : ""}">${this._banner(m, subHtml, m.none ? "" : status)}</ha-card>`;
+      this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, subHtml, m.none ? "" : status));
     else this._paintMini({ level: m.state, icon: SB_ICON, status: m.none ? "" : status, chips: sub ? `<span class="r">${rcEsc(sub)}</span>` : "", cls: this._dark() ? " dk" : "", title: m.name });
     if (c.illustration !== false && c.navigation_path) rcBindNav(this.shadowRoot.querySelector(".head"), c.navigation_path);
     this._fitPill();
