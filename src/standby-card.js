@@ -380,17 +380,16 @@ class StandbyCard extends RcCard {
           </div>`;
     const dk = this._dark() ? " dk" : "";
     const body = m.none || m.state === "offline" ? `<div class="hint">${rcEsc(this._t(m.none ? "no_devices" : "st_offline"))}</div>` : this._stats(m) + this._rank(m) + this._day(m) + this._actions(m);
-    this._paint(m.state, head + this._confirm(m) + body, "", dk);
-    this._fitPill();
+    if (this._paint(m.state, head + this._confirm(m) + body, "", dk)) this._fitPill();
   }
 
   _bindAfter(root) {
-    const m = this._items;
     for (const b of root.querySelectorAll(".dv[data-id]") || []) b.addEventListener("click", () => rcMoreInfo(this, b.dataset.id));
     root.querySelector(".fold")?.addEventListener("click", () => this._setOpen(!this._open));
     for (const b of root.querySelectorAll(".act") || []) {
       b.addEventListener("click", () => {
         const act = b.dataset.act;
+        const m = this._items;
         if (act === "off") this._ask(true);
         else if (act === "cancel") this._ask(false);
         else if (act === "confirm") {
@@ -575,9 +574,10 @@ class StandbyMiniCard extends rcMini(StandbyCard, "standby-mini-card", "") {
     const sub = this._sub(m) || (m.none ? this._t("no_devices") : "");
     const subHtml = c.show_subtitle !== false && sub ? `<div class="subt">${rcEsc(sub)}</div>` : "";
     // `illustration: false`: the plain mini card, like the full card's plain header.
-    if (c.illustration !== false)
-      this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, subHtml, m.none ? "" : status));
-    else this._paintMini({ level: m.state, icon: SB_ICON, status: m.none ? "" : status, chips: sub ? `<span class="r">${rcEsc(sub)}</span>` : "", cls: this._dark() ? " dk" : "", title: m.name });
+    const drawn = c.illustration !== false
+      ? this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, subHtml, m.none ? "" : status))
+      : this._paintMini({ level: m.state, icon: SB_ICON, status: m.none ? "" : status, chips: sub ? `<span class="r">${rcEsc(sub)}</span>` : "", cls: this._dark() ? " dk" : "", title: m.name });
+    if (!drawn) return;
     if (c.illustration !== false && c.navigation_path) rcBindNav(this.shadowRoot.querySelector(".head"), c.navigation_path);
     this._fitPill();
   }
