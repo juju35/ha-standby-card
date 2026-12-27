@@ -395,10 +395,10 @@ class StandbyCard extends RcCard {
   }
 
   _bindAfter(root) {
-    for (const b of root.querySelectorAll(".dv[data-id]") || []) b.addEventListener("click", () => rcMoreInfo(this, b.dataset.id));
-    root.querySelector(".fold")?.addEventListener("click", () => this._setOpen(!this._open));
+    for (const b of root.querySelectorAll(".dv[data-id]") || []) rcOn(b, "click", () => rcMoreInfo(this, b.dataset.id));
+    rcOn(root.querySelector(".fold"), "click", () => this._setOpen(!this._open));
     for (const b of root.querySelectorAll(".act") || []) {
-      b.addEventListener("click", () => {
+      rcOn(b, "click", () => {
         const act = b.dataset.act;
         const m = this._items;
         if (act === "off") this._ask(true);
