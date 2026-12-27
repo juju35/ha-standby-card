@@ -293,8 +293,19 @@ class StandbyCard extends RcCard {
       </div>`;
   }
 
-  // The status pill's place, on the banner and on the classic header (see sbPlacePill).
+  // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
+  // drawing meanwhile, or a page scrolled to its end would move up.
   _fitPill() {
+    const { style } = this;
+    if (style) style.minHeight = `${this._fitHeight || 0}px`;
+    this._measurePill();
+    if (!style) return;
+    style.minHeight = "";
+    this._fitHeight = this.offsetHeight;
+  }
+
+  // The status pill's place, on the banner and on the classic header (see sbPlacePill).
+  _measurePill() {
     for (const row of this.shadowRoot?.querySelectorAll?.(".trow") || []) {
       const banner = row.closest(".banner");
       sbPlacePill(banner || row.closest(".head"), row, banner?.querySelector(".ground"));
@@ -384,10 +395,10 @@ class StandbyCard extends RcCard {
   }
 
   _bindAfter(root) {
-    for (const b of root.querySelectorAll(".dv[data-id]") || []) b.addEventListener("click", () => rcMoreInfo(this, b.dataset.id));
-    root.querySelector(".fold")?.addEventListener("click", () => this._setOpen(!this._open));
+    for (const b of root.querySelectorAll(".dv[data-id]") || []) rcOn(b, "click", () => rcMoreInfo(this, b.dataset.id));
+    rcOn(root.querySelector(".fold"), "click", () => this._setOpen(!this._open));
     for (const b of root.querySelectorAll(".act") || []) {
-      b.addEventListener("click", () => {
+      rcOn(b, "click", () => {
         const act = b.dataset.act;
         const m = this._items;
         if (act === "off") this._ask(true);
